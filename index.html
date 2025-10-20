@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>KirvaQuiz</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --muted:#94a3b8; --accent:#7c3aed; --accent-2:#06b6d4;
+    --success:#10b981; --danger:#ef4444; --glass: rgba(255,255,255,0.03);
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg, #071022 0%, #081524 60%);
+    color:#e6eef8;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px;
+  }
+
+  .app {
+    width:100%;
+    max-width:1000px;
+    border-radius:16px;
+    padding:24px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    box-shadow: 0 6px 30px rgba(2,6,23,0.6);
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+
+  header{
+    display:flex;
+    gap:16px;
+    align-items:center;
+    margin-bottom:18px;
+  }
+  .logo{
+    width:64px;height:64px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    background: linear-gradient(135deg,var(--accent), var(--accent-2));
+    font-weight:700;font-size:20px;color:white;
+    box-shadow: 0 6px 18px rgba(124,58,237,0.2);
+  }
+  h1{margin:0;font-size:20px;letter-spacing:0.2px}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  .u-grid{
+    display:grid;
+    grid-template-columns: 1fr 340px;
+    gap:18px;
+    margin-top:16px;
+  }
+
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+    border-radius:12px;
+    padding:16px;
+    border:1px solid rgba(255,255,255,0.02);
+  }
+
+  .controls label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .controls .row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  input[type=file]{display:none}
+  .filebtn{
+    display:inline-flex;gap:10px;align-items:center;
+    padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+    background:var(--glass);cursor:pointer;font-weight:600;color:#fff;
+  }
+  .small{font-size:13px;color:var(--muted)}
+  select, .btn, .filebtn, input[type="text"]{
+    font-family:inherit;
+  }
+  select, .config, input[type="text"]{
+    width:100%; padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+    background:transparent;color:inherit;
+  }
+  .muted{color:var(--muted);font-size:13px}
+
+  .btn{
+    display:inline-flex;gap:8px;align-items:center;justify-content:center;
+    padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    color:white;box-shadow:0 8px 24px rgba(12,24,48,0.45);
+  }
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.03);font-weight:600}
+  .settings { display:flex;flex-direction:column; gap:10px; }
+
+  .preview-title{font-size:14px;font-weight:700}
+  .meta{color:var(--muted);font-size:13px;margin-top:6px}
+
+  .quiz-area { padding:14px; display:flex; flex-direction:column; gap:12px; max-height:65vh; overflow:auto; }
+
+  .term-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap:12px;
+    align-items:center;
+    background: rgba(255,255,255,0.01);
+    padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);
+  }
+  .term{
+    font-weight:600; font-size:15px;
+    padding-left:8px;
+  }
+  .answer{
+    width:100%; padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);
+    background:transparent;color:inherit;
+  }
+
+  .result {
+    display:flex; gap:12px; align-items:center; justify-content:space-between; margin-top:12px;
+  }
+
+  .badge {
+    padding:8px 10px;border-radius:999px;font-weight:700;
+  }
+  .badge.correct{background:rgba(16,185,129,0.14); color:var(--success); border:1px solid rgba(16,185,129,0.12)}
+  .badge.wrong{background:rgba(239,68,68,0.12); color:var(--danger); border:1px solid rgba(239,68,68,0.12)}
+
+  .correct-row{ border-left:4px solid rgba(16,185,129,0.18); background: linear-gradient(90deg, rgba(16,185,129,0.02), transparent) }
+  .wrong-row{ border-left:4px solid rgba(239,68,68,0.18); background: linear-gradient(90deg, rgba(239,68,68,0.02), transparent) }
+
+  .correct-answer { color:var(--muted); font-size:13px; margin-top:6px }
+
+  .footer-actions { display:flex; gap:10px; align-items:center; justify-content:flex-end; margin-top:12px; }
+
+  .hint{ font-size:13px;color:var(--muted) }
+
+  .empty {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:28px; text-align:center; color:var(--muted)
+  }
+
+  @media (max-width:900px){
+    .u-grid{ grid-template-columns: 1fr; }
+    .logo{width:56px;height:56px}
+  }
+</style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header>
+      <div class="logo">KQ</div>
+      <div>
+        <h1>KirvaQuiz</h1>
+        <p class="lead">Tee oma sanakoe .txt-tiedostosta. Lataa lista, valitse suunta ja aloitamme.</p>
+      </div>
+    </header>
+
+    <div class="u-grid">
+      <section class="card" aria-labelledby="setupTitle">
+        <h2 id="setupTitle" style="margin:0 0 8px 0">Asetukset & tiedoston lataus</h2>
+
+        <div class="controls settings">
+          <div>
+            <label for="fileInput">Lataa sanalista (.txt)</label>
+            <label class="filebtn" for="fileInput" id="fileBtn">📁 Valitse tiedosto</label>
+            <input id="fileInput" type="file" accept=".txt" />
+            <div class="muted" style="margin-top:8px">Esimerkkimuoto (rivinvaihdot):<br><code>Word test - Text 1</code><br><code>suomi_englanti</code><br><code>kissa_cat</code></div>
+          </div>
+
+          <div>
+            <label>Kieli — kumpaan suuntaan haluat vastata?</label>
+            <select id="directionSelect" class="config" aria-label="Vastaussuunta">
+              <option value="fromTo">vaste kielestä -> vastattava kieli</option>
+              <option value="toFrom">vastaus toisesta kielestä -> alkuperäinen</option>
+            </select>
+            <div class="small muted" style="margin-top:6px">Valitse haluatko vastata esim. suomesta englantiin vai päinvastoin.</div>
+          </div>
+
+          <div>
+            <label>Järjestys</label>
+            <div class="row">
+              <label style="display:flex;gap:8px;align-items:center">
+                <input type="radio" name="order" value="sequential" checked /> <span class="small">Järjestyksessä</span>
+              </label>
+              <label style="display:flex;gap:8px;align-items:center">
+                <input type="radio" name="order" value="random" /> <span class="small">Satunnaisesti</span>
+              </label>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button class="btn" id="startBtn" title="Luo koe">▶ Aloita koe</button>
+            <button class="btn ghost" id="clearBtn" title="Tyhjennä">✖ Tyhjennä</button>
+          </div>
+
+          <div style="margin-top:10px" class="muted">Voit myös liittää tekstin suoraan tekstikenttään alle tai tiputtaa tiedoston.</div>
+
+          <textarea id="pasteArea" placeholder="Tai liitä sanalista tähän..." rows="6" style="margin-top:8px;border-radius:10px;padding:10px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:inherit"></textarea>
+        </div>
+      </section>
+
+      <aside class="card" aria-live="polite">
+        <div id="preview">
+          <div class="preview-title">Esikatselu</div>
+          <div class="meta" id="metaTitle">Ei tiedostoa ladattuna</div>
+          <div class="meta" id="metaLangs"></div>
+          <div style="margin-top:10px" id="metaCount" class="muted"></div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <div id="quizContainer">
+        <div class="empty" id="emptyState">
+          <div style="font-size:18px;font-weight:700">Valmista kokeeseen</div>
+          <div class="muted">Lataa tai liitä sanalista, valitse asetukset ja paina "Aloita koe".</div>
+        </div>
+
+        <form id="quizForm" style="display:none" onsubmit="return false" aria-label="KirvaQuiz koe">
+          <div class="quiz-area" id="questionsList" role="list"></div>
+
+          <div class="result" id="resultBar" style="display:none">
+            <div>
+              <span class="badge correct" id="correctBadge">Oikein: 0</span>
+              <span class="badge wrong" id="wrongBadge">Väärin: 0</span>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center">
+              <div class="hint" id="timeHint"></div>
+            </div>
+          </div>
+
+          <div class="footer-actions" id="footerActions" style="display:none">
+            <button class="btn" id="submitBtn" type="button">Lähetä vastaukset</button>
+            <button class="btn ghost" id="revealBtn" type="button">Näytä oikeat vastaukset</button>
+            <button class="btn ghost" id="resetBtn" type="button">Aloita alusta</button>
+          </div>
+        </form>
+
+        <div id="postResult" style="display:none;margin-top:12px"></div>
+      </div>
+    </section>
+  </main>
+
+<script>
+/*
+  KirvaQuiz - single-file app
+  - Parse uploaded or pasted .txt
+  - First line: title
+  - Second line: languages (e.g. suomi_englanti)
+  - Remaining lines: pairs separated by underscore like "kissa_cat"
+  - Options: direction (fromTo / toFrom), order (sequential/random)
+  - Show list with input boxes, submit, grade, highlight green/red, show correct answers,
+    and allow repeating only the wrong ones until none remain.
+*/
+
+const fileInput = document.getElementById('fileInput');
+const fileBtn = document.getElementById('fileBtn');
+const pasteArea = document.getElementById('pasteArea');
+const startBtn = document.getElementById('startBtn');
+const clearBtn = document.getElementById('clearBtn');
+const previewTitle = document.getElementById('metaTitle');
+const previewLangs = document.getElementById('metaLangs');
+const previewCount = document.getElementById('metaCount');
+const quizForm = document.getElementById('quizForm');
+const questionsList = document.getElementById('questionsList');
+const submitBtn = document.getElementById('submitBtn');
+const revealBtn = document.getElementById('revealBtn');
+const resetBtn = document.getElementById('resetBtn');
+const resultBar = document.getElementById('resultBar');
+const correctBadge = document.getElementById('correctBadge');
+const wrongBadge = document.getElementById('wrongBadge');
+const footerActions = document.getElementById('footerActions');
+const emptyState = document.getElementById('emptyState');
+const postResult = document.getElementById('postResult');
+const directionSelect = document.getElementById('directionSelect');
+
+let parsed = {
+  title: null,
+  langs: [],
+  pairs: [] // {a: 'suomi', b:'english'}
+};
+
+let activeList = []; // array of objects with {a,b,id}
+let originalList = [];
+let lastUsedList = []; // for retry
+let startTime = null;
+
+fileInput.addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const text = await f.text();
+  pasteArea.value = text;
+  fileBtn.textContent = `📁 ${f.name}`;
+  parseAndPreview(text);
+});
+
+fileBtn.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' || e.key===' ') fileInput.click();
+});
+fileBtn.addEventListener('click', ()=>fileInput.click());
+
+pasteArea.addEventListener('paste', (e)=>{
+  // After paste, parse preview
+  setTimeout(()=> parseAndPreview(pasteArea.value), 50);
+});
+
+clearBtn.addEventListener('click', ()=>{
+  pasteArea.value='';
+  fileInput.value='';
+  fileBtn.textContent='📁 Valitse tiedosto';
+  previewTitle.textContent='Ei tiedostoa ladattuna';
+  previewLangs.textContent='';
+  previewCount.textContent='';
+  parsed = {title:null, langs:[], pairs:[]};
+  originalList = [];
+  resetUI();
+});
+
+startBtn.addEventListener('click', ()=> {
+  const raw = pasteArea.value.trim();
+  if (!raw) {
+    alert('Liitä tai lataa ensin sanalista .txt-muodossa.');
+    return;
+  }
+  parseAndPreview(raw, true);
+  if (!parsed.pairs.length) { alert('Ei löydetty validia sanalistaa. Tarkista tiedoston muoto.'); return; }
+  prepareQuiz();
+});
+
+function parseAndPreview(text, showAlert=false){
+  const lines = text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if (lines.length < 3) {
+    if (showAlert) alert('Tiedoston tulee sisältää vähintään kolme riviä: otsikko, kielet ja vähintään yksi sana.');
+    return;
+  }
+  parsed.title = lines[0];
+  const langsLine = lines[1];
+  const langs = langsLine.split('_').map(s=>s.trim()).filter(Boolean);
+  parsed.langs = langs;
+  parsed.pairs = [];
+  for (let i=2;i<lines.length;i++){
+    const line = lines[i];
+    if (!line.includes('_')) continue;
+    const [left,right, ...rest] = line.split('_');
+    if (left && right) parsed.pairs.push({a:left.trim(), b:right.trim(), raw:line, id:i-2});
+  }
+  // update preview
+  previewTitle.textContent = parsed.title || 'Ei otsikkoa';
+  previewLangs.textContent = parsed.langs.length ? `Kielet: ${parsed.langs.join(' ↔ ')}` : 'Kielet: -';
+  previewCount.textContent = `${parsed.pairs.length} paria`;
+  if (showAlert) {
+    // start immediate if call requested
+  }
+}
+
+function resetUI(){
+  quizForm.style.display='none';
+  questionsList.innerHTML='';
+  resultBar.style.display='none';
+  footerActions.style.display='none';
+  postResult.style.display='none';
+  emptyState.style.display='flex';
+}
+
+function prepareQuiz(listOverride){
+  // listOverride used for retrying wrong items
+  emptyState.style.display='none';
+  postResult.style.display='none';
+  resultBar.style.display='none';
+  footerActions.style.display='flex';
+
+  // Determine list
+  originalList = parsed.pairs.map((p, idx) => ({...p, id: idx}));
+  let list = listOverride ? listOverride.map((p,idx)=>({...p, id: idx})) : [...originalList];
+
+  // order
+  const order = document.querySelector('input[name="order"]:checked').value;
+  if (order === 'random') shuffle(list);
+
+  // direction
+  const dir = directionSelect.value; // fromTo or toFrom
+  // We'll keep internal a/b; UI will present prompt depending on dir
+  activeList = list;
+
+  // render
+  renderQuiz(activeList, dir);
+}
+
+function renderQuiz(list, dir){
+  questionsList.innerHTML = '';
+  if (!list.length) {
+    // done
+    quizForm.style.display='none';
+    postResult.style.display='block';
+    postResult.innerHTML = `<div class="card" style="padding:18px">🎉 <strong>Onnistuit! Kaikki sanat osattu.</strong><div class="muted" style="margin-top:8px">Aloita uusi koe lataamalla sanalista.</div></div>`;
+    footerActions.style.display='none';
+    return;
+  }
+  quizForm.style.display='block';
+  startTime = Date.now();
+
+  list.forEach((pair, i) => {
+    const item = document.createElement('div');
+    item.className = 'term-row';
+    item.dataset.index = i;
+    // prompt and answer depending on direction
+    const promptText = (directionSelect.value === 'fromTo') ? pair.a : pair.b;
+    const expected = (directionSelect.value === 'fromTo') ? pair.b : pair.a;
+    item.innerHTML = `
+      <div class="term" aria-label="Kysymys ${i+1}" title="${promptText}">${i+1}. ${escapeHtml(promptText)}</div>
+      <div><input class="answer" aria-label="Vastaus ${i+1}" data-expected="${escapeHtml(expected)}" type="text" autocomplete="off" /></div>
+      <div style="min-width:120px;text-align:right"><span class="small muted">${escapeHtml(parsed.langs.join(' ↔ '))}</span></div>
+    `;
+    questionsList.appendChild(item);
+  });
+
+  resultBar.style.display='none';
+  postResult.style.display='none';
+  revealBtn.disabled = false;
+  submitBtn.disabled = false;
+  resultBar.style.display='none';
+}
+
+submitBtn.addEventListener('click', gradeQuiz);
+revealBtn.addEventListener('click', revealAnswers);
+resetBtn.addEventListener('click', ()=> location.reload());
+
+function gradeQuiz(){
+  const inputs = Array.from(document.querySelectorAll('.answer'));
+  if (!inputs.length) return;
+  const results = [];
+  inputs.forEach((inp, i)=>{
+    const expected = inp.dataset.expected || '';
+    const user = (inp.value || '').trim();
+    const correctNormalized = normalize(expected);
+    const userNormalized = normalize(user);
+    const ok = userNormalized === correctNormalized;
+    const row = inp.closest('.term-row');
+    results.push({index:i, ok, expected, user, row});
+    row.classList.remove('correct-row','wrong-row');
+    if (ok) row.classList.add('correct-row'); else row.classList.add('wrong-row');
+  });
+
+  const correctCount = results.filter(r=>r.ok).length;
+  const wrongCount = results.length - correctCount;
+
+  correctBadge.textContent = `Oikein: ${correctCount}`;
+  wrongBadge.textContent = `Väärin: ${wrongCount}`;
+  resultBar.style.display='flex';
+
+  // show correct answers small text
+  results.forEach(r=>{
+    // remove any previous hint
+    const old = r.row.querySelector('.correct-answer');
+    if (old) old.remove();
+    const hint = document.createElement('div');
+    hint.className = 'correct-answer';
+    if (r.ok) {
+      hint.innerHTML = `<strong>✔</strong> ${escapeHtml(r.expected)}`;
+    } else {
+      hint.innerHTML = `<strong>✖</strong> oikea: ${escapeHtml(r.expected)} — sinä: ${escapeHtml(r.user || '(tyhjä)')}`;
+    }
+    r.row.appendChild(hint);
+  });
+
+  // Build wrong list for retry
+  const wrongList = results.filter(r=>!r.ok).map(r=>{
+    const idx = parseInt(r.row.dataset.index,10);
+    return activeList[idx];
+  });
+
+  // Post result UI
+  postResult.style.display='block';
+  postResult.innerHTML = `
+    <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-weight:800">${correctCount}/${results.length} oikein</div>
+        <div class="muted" style="margin-top:4px">Koe kesti ${formatDuration(Date.now() - startTime)}</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        ${wrongCount > 0 ? '<button class="btn" id="retryWrongBtn">Kertaa vain väärin menneet</button>' : ''}
+        <button class="btn ghost" id="restartBtn">Aloita alusta</button>
+      </div>
+    </div>
+  `;
+
+  // disable submit to avoid double grading
+  submitBtn.disabled = true;
+
+  // attach retry button if present
+  const retryBtn = document.getElementById('retryWrongBtn');
+  if (retryBtn){
+    retryBtn.addEventListener('click', ()=>{
+      // prepare quiz with only wrongList
+      lastUsedList = wrongList.map(p=>({...p}));
+      prepareQuiz(lastUsedList);
+    });
+  }
+  const restartBtn = document.getElementById('restartBtn');
+  if (restartBtn) restartBtn.addEventListener('click', ()=> location.reload());
+}
+
+function revealAnswers(){
+  // show expected values in inputs and mark as readonly
+  const inputs = Array.from(document.querySelectorAll('.answer'));
+  inputs.forEach(inp=>{
+    inp.value = inp.dataset.expected;
+    inp.disabled = true;
+  });
+  revealBtn.disabled = true;
+  submitBtn.disabled = true;
+}
+
+function normalize(s){
+  // Normalize for comparison: lower, trim, simple diacritics removal
+  return s.toLowerCase().trim().replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function escapeHtml(unsafe) {
+    return unsafe
+         .replaceAll('&', '&amp;')
+         .replaceAll('<', '&lt;')
+         .replaceAll('>', '&gt;')
+         .replaceAll('"', '&quot;')
+         .replaceAll("'", '&#039;');
+}
+
+function shuffle(array){
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function formatDuration(ms){
+  const s = Math.round(ms/1000);
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s/60);
+  const rem = s%60;
+  return `${m}m ${rem}s`;
+}
+
+// Allow drag/drop for file on pasteArea
+pasteArea.addEventListener('dragover', (e)=>{ e.preventDefault(); pasteArea.style.boxShadow='inset 0 0 40px rgba(124,58,237,0.08)'; });
+pasteArea.addEventListener('dragleave', ()=>pasteArea.style.boxShadow='none');
+pasteArea.addEventListener('drop', async (e)=> {
+  e.preventDefault();
+  pasteArea.style.boxShadow='none';
+  const f = e.dataTransfer.files[0];
+  if (!f) return;
+  const text = await f.text();
+  pasteArea.value = text;
+  fileBtn.textContent = `📁 ${f.name}`;
+  parseAndPreview(text);
+});
+
+// keyboard: enter in any answer moves to next; shift+enter submits
+questionsList.addEventListener('keydown', (e)=>{
+  if (e.target.matches('.answer')) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      const inputs = Array.from(document.querySelectorAll('.answer'));
+      const idx = inputs.indexOf(e.target);
+      if (idx >= 0 && idx < inputs.length - 1) inputs[idx+1].focus();
+      else submitBtn.focus();
+    } else if (e.key === 'Enter' && e.shiftKey) {
+      // submit
+      gradeQuiz();
+    }
+  }
+});
+
+// initial
+resetUI();
+</script>
+</body>
+</html>
